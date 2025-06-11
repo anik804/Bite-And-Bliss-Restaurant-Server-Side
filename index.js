@@ -28,6 +28,37 @@ async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
     await client.connect();
+
+    // collection declare
+    const menuCollection = client.db("Bite-And-Bliss-Restaurant").collection('Restaurant Menu');
+    // for my gallery section
+    const environmentCollection = client.db("Bite-And-Bliss-Restaurant").collection('Gallery-Environment-Picture')
+    const foodCollection = client.db("Bite-And-Bliss-Restaurant").collection('Gallery-Food-Pictures')
+
+                                //-------------------------api hit set------------------------------//
+    // menu collection
+    app.get('/menu',async(req,res) =>{
+      const cursor = menuCollection.find();
+      const result = await cursor.toArray();
+      res.send(result);
+    })
+    // environment collection
+    app.get('/environment',async(req,res) =>{
+      const cursor = environmentCollection.find();
+      const result = await cursor.toArray();
+      res.send(result);
+    })
+    // food collection
+    app.get('/food',async(req,res) =>{
+      const cursor = foodCollection.find();
+      const result = await cursor.toArray();
+      res.send(result);
+      })
+
+
+
+
+
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
     console.log("Pinged your deployment. You successfully connected to MongoDB!");
