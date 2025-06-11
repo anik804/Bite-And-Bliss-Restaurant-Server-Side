@@ -30,12 +30,14 @@ async function run() {
     await client.connect();
 
     // collection declare
-    const menuCollection = client.db("Bite-And-Bliss-Restaurant").collection('Restaurant Menu');
+    const menuCollection = client.db("Bite-And-Bliss-Restaurant").collection('Restaurant-Menu');
+
     // for my gallery section
     const environmentCollection = client.db("Bite-And-Bliss-Restaurant").collection('Gallery-Environment-Picture')
     const foodCollection = client.db("Bite-And-Bliss-Restaurant").collection('Gallery-Food-Pictures')
     const seafoodCollection = client.db("Bite-And-Bliss-Restaurant").collection('Gallery-Seafood-Pictures')
     const drinksCollection = client.db("Bite-And-Bliss-Restaurant").collection('Gallery-Drinks-Pictures')
+
 
                                 //-------------------------api hit set------------------------------//
     // menu collection
