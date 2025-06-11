@@ -34,6 +34,8 @@ async function run() {
     // for my gallery section
     const environmentCollection = client.db("Bite-And-Bliss-Restaurant").collection('Gallery-Environment-Picture')
     const foodCollection = client.db("Bite-And-Bliss-Restaurant").collection('Gallery-Food-Pictures')
+    const seafoodCollection = client.db("Bite-And-Bliss-Restaurant").collection('Gallery-Seafood-Pictures')
+    const drinksCollection = client.db("Bite-And-Bliss-Restaurant").collection('Gallery-Drinks-Pictures')
 
                                 //-------------------------api hit set------------------------------//
     // menu collection
@@ -54,6 +56,18 @@ async function run() {
       const result = await cursor.toArray();
       res.send(result);
       })
+    // seafood collection
+    app.get('/seafood',async(req,res) =>{
+      const cursor = seafoodCollection.find();
+      const result = await cursor.toArray();
+      res.send(result);
+    })
+    // drinks collection
+    app.get('/drinks',async(req,res) =>{
+      const cursor = drinksCollection.find();
+      const result = await cursor.toArray();
+      res.send(result);
+    })
 
 
 
