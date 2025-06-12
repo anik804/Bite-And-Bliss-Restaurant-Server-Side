@@ -1,18 +1,16 @@
-const express = require('express')
-const cors = require('cors')
+const express = require("express");
+const cors = require("cors");
 const app = express();
-const port = process.env.PORT || 3000
+const port = process.env.PORT || 3000;
 
-require('dotenv').config();
-
+require("dotenv").config();
 
 // middleware
 app.use(cors());
 app.use(express.json());
 
-
 // mongoDb connection
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.rskxabk.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
@@ -21,7 +19,7 @@ const client = new MongoClient(uri, {
     version: ServerApiVersion.v1,
     strict: true,
     deprecationErrors: true,
-  }
+  },
 });
 
 async function run() {
@@ -30,54 +28,75 @@ async function run() {
     await client.connect();
 
     // collection declare
-    const menuCollection = client.db("Bite-And-Bliss-Restaurant").collection('Restaurant-Menu');
+    const menuCollection = client
+      .db("Bite-And-Bliss-Restaurant")
+      .collection("Restaurant-Menu");
 
     // for my gallery section
-    const environmentCollection = client.db("Bite-And-Bliss-Restaurant").collection('Gallery-Environment-Picture')
-    const foodCollection = client.db("Bite-And-Bliss-Restaurant").collection('Gallery-Food-Pictures')
-    const seafoodCollection = client.db("Bite-And-Bliss-Restaurant").collection('Gallery-Seafood-Pictures')
-    const drinksCollection = client.db("Bite-And-Bliss-Restaurant").collection('Gallery-Drinks-Pictures')
+    const environmentCollection = client
+      .db("Bite-And-Bliss-Restaurant")
+      .collection("Gallery-Environment-Picture");
+    const foodCollection = client
+      .db("Bite-And-Bliss-Restaurant")
+      .collection("Gallery-Food-Pictures");
+    const seafoodCollection = client
+      .db("Bite-And-Bliss-Restaurant")
+      .collection("Gallery-Seafood-Pictures");
+    const drinksCollection = client
+      .db("Bite-And-Bliss-Restaurant")
+      .collection("Gallery-Drinks-Pictures");
 
-
-                                //-------------------------api hit set------------------------------//
+    //-------------------------api hit set------------------------------//
     // menu collection
-    app.get('/menu',async(req,res) =>{
+    app.get("/menu", async (req, res) => {
       const cursor = menuCollection.find();
       const result = await cursor.toArray();
       res.send(result);
-    })
+    });
+    // specific food e details er kaj ..food id diye
+    app.get("/menu/:id", async (req, res) => {
+      const id = parseInt(req.params.id, 10); // convert string to integer
+      if (isNaN(id)) {
+        return res
+          .status(400)
+          .send({ error: "Invalid ID format. Must be an integer." });
+      }
+
+      const query = { _id: id }; // use integer directly
+      const result = await menuCollection.findOne(query);
+      res.send(result);
+    });
+
     // environment collection
-    app.get('/environment',async(req,res) =>{
+    app.get("/environment", async (req, res) => {
       const cursor = environmentCollection.find();
       const result = await cursor.toArray();
       res.send(result);
-    })
+    });
     // food collection
-    app.get('/food',async(req,res) =>{
+    app.get("/food", async (req, res) => {
       const cursor = foodCollection.find();
       const result = await cursor.toArray();
       res.send(result);
-      })
+    });
     // seafood collection
-    app.get('/seafood',async(req,res) =>{
+    app.get("/seafood", async (req, res) => {
       const cursor = seafoodCollection.find();
       const result = await cursor.toArray();
       res.send(result);
-    })
+    });
     // drinks collection
-    app.get('/drinks',async(req,res) =>{
+    app.get("/drinks", async (req, res) => {
       const cursor = drinksCollection.find();
       const result = await cursor.toArray();
       res.send(result);
-    })
-
-
-
-
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
-    console.log("Pinged your deployment. You successfully connected to MongoDB!");
+    console.log(
+      "Pinged your deployment. You successfully connected to MongoDB!"
+    );
   } finally {
     // Ensures that the client will close when you finish/error
     // await client.close();
@@ -85,14 +104,10 @@ async function run() {
 }
 run().catch(console.dir);
 
+app.get("/", (req, res) => {
+  res.send("Restaurant Server is on");
+});
 
-
-
-
-app.get('/',(req,res) =>{
-  res.send('Restaurant Server is on')
-})
-
-app.listen(port,() =>{
-  console.log(`Restaurant Server is running on port ${port}`)
-})
+app.listen(port, () => {
+  console.log(`Restaurant Server is running on port ${port}`);
+});
