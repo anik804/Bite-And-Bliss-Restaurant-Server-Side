@@ -31,6 +31,7 @@ async function run() {
     const menuCollection = client
       .db("Bite-And-Bliss-Restaurant")
       .collection("Restaurant-Menu");
+    const FoodPurchase = client.db("Bite-And-Bliss-Restaurant").collection("Purchase-Information");
 
     // for my gallery section
     const environmentCollection = client
@@ -89,6 +90,22 @@ async function run() {
     app.get("/drinks", async (req, res) => {
       const cursor = drinksCollection.find();
       const result = await cursor.toArray();
+      res.send(result);
+    });
+
+    // purchase collection related
+    app.get('/purchase',async(req,res) =>{
+      const email = req.query.email;
+      const query = {
+        buyerEmail:email
+      }
+      const result = await FoodPurchase.find(query).toArray();
+      res.send(result);
+    });
+    app.post('/purchase',async(req,res) =>{
+      const info = req.body;
+      console.log(info);
+      const result = await FoodPurchase.insertOne(info);
       res.send(result);
     });
 
