@@ -50,7 +50,13 @@ async function run() {
     //-------------------------api hit set------------------------------//
     // menu collection
     app.get("/menu", async (req, res) => {
-      const cursor = menuCollection.find();
+
+      const email = req.query.email;
+      const query = {};
+      if(email){
+        query.ownerEmail = email;
+      }
+      const cursor = menuCollection.find(query);
       const result = await cursor.toArray();
       res.send(result);
     });
@@ -67,7 +73,33 @@ async function run() {
       const result = await menuCollection.findOne(query);
       res.send(result);
     });
+    // food add
+    // app.post('/menu',async(req,res) =>{
+    //   const newFood = req.body;
+    //   console.log(newFood);
 
+    //   const result = await menuCollection.insertOne(newFood);
+    //   res.send(result);
+    // })
+///////////////////////////////////////////
+app.post('/menu', async (req, res) => {
+  const newFood = req.body;
+
+  // Get the max existing _id (integer)
+  const latestDoc = await menuCollection.find().sort({ _id: -1 }).limit(1).toArray();
+  const nextId = latestDoc.length ? latestDoc[0]._id + 1 : 1;
+
+  // Manually assign _id
+  newFood._id = nextId;
+
+  const result = await menuCollection.insertOne(newFood);
+  res.send(result);
+});
+
+
+
+
+// ///////////////////////////////////////
     // environment collection
     app.get("/environment", async (req, res) => {
       const cursor = environmentCollection.find();
