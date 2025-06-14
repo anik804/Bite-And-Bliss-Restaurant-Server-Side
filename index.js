@@ -196,6 +196,29 @@ app.post("/purchase", async (req, res) => {
       const result = await FoodPurchase.deleteOne({ _id: id });
       res.send(result);
     });
+    // patch
+    // Restore food quantity when order is canceled
+app.patch("/foods/:id/restore", async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const { quantity } = req.body;
+
+  if (isNaN(id) || isNaN(quantity)) {
+    return res.status(400).send({ message: "Invalid ID or quantity" });
+  }
+
+  try {
+    const result = await menuCollection.updateOne(
+      { _id: id },
+      { $inc: { quantity: parseInt(quantity) } }
+    );
+
+    res.send(result);
+  } catch (error) {
+    console.error("Error restoring quantity:", error);
+    res.status(500).send({ message: "Failed to restore quantity" });
+  }
+});
+
 /////////////////////////////////////////////////////////////////
     // purchase count related api
     // Top 6 Most Purchased Foods
