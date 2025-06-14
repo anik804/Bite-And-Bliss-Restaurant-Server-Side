@@ -144,18 +144,58 @@ async function run() {
     //   res.send(result);
     // });
     // updated post
+    // app.post("/purchase", async (req, res) => {
+    //   const info = req.body;
+
+    //   try {
+    //     // Find the latest _id and increment
+    //     const latest = await FoodPurchase.find()
+    //       .sort({ _id: -1 })
+    //       .limit(1)
+    //       .toArray();
+    //     const nextId = latest.length ? latest[0]._id + 1 : 1;
+
+    //     // Assign integer _id
+    //     info._id = nextId;
+
+    //     const result = await FoodPurchase.insertOne(info);
+    //     res.send(result);
+    //   } catch (err) {
+    //     console.error(err);
+    //     res
+    //       .status(500)
+    //       .send({ success: false, message: "Failed to insert purchase info" });
+    //   }
+    // });
+    // more updated
     app.post("/purchase", async (req, res) => {
       const info = req.body;
+      const { foodId, buyerEmail } = info;
 
       try {
-        // Find the latest _id and increment
+        // Step 1: Check if this food was added by the same user trying to buy
+        const food = await menuCollection.findOne({ _id: parseInt(foodId) });
+
+        if (!food) {
+          return res
+            .status(404)
+            .send({ success: false, message: "Food not found" });
+        }
+
+        if (food.ownerEmail === buyerEmail) {
+          return res.status(403).send({
+            success: false,
+            message: "You cannot purchase your own food item.",
+          });
+        }
+
+        // Step 2: Proceed with purchase if allowed
         const latest = await FoodPurchase.find()
           .sort({ _id: -1 })
           .limit(1)
           .toArray();
         const nextId = latest.length ? latest[0]._id + 1 : 1;
 
-        // Assign integer _id
         info._id = nextId;
 
         const result = await FoodPurchase.insertOne(info);
