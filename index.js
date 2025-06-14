@@ -137,25 +137,34 @@ async function run() {
       res.send(result);
     });
 
-    // app.post('/purchase',async(req,res) =>{
-    //   const info = req.body;
-    //   console.log(info);
-    //   const result = await FoodPurchase.insertOne(info);
-    //   res.send(result);
-    // });
-    // updated post
     // app.post("/purchase", async (req, res) => {
     //   const info = req.body;
+    //   const { foodId, buyerEmail } = info;
 
     //   try {
-    //     // Find the latest _id and increment
+    //     // Step 1: Check if this food was added by the same user trying to buy
+    //     const food = await menuCollection.findOne({ _id: parseInt(foodId) });
+
+    //     if (!food) {
+    //       return res
+    //         .status(404)
+    //         .send({ success: false, message: "Food not found" });
+    //     }
+
+    //     if (food.ownerEmail === buyerEmail) {
+    //       return res.status(403).send({
+    //         success: false,
+    //         message: "You cannot purchase your own food item.",
+    //       });
+    //     }
+
+    //     // Step 2: Proceed with purchase if allowed
     //     const latest = await FoodPurchase.find()
     //       .sort({ _id: -1 })
     //       .limit(1)
     //       .toArray();
     //     const nextId = latest.length ? latest[0]._id + 1 : 1;
 
-    //     // Assign integer _id
     //     info._id = nextId;
 
     //     const result = await FoodPurchase.insertOne(info);
@@ -167,46 +176,62 @@ async function run() {
     //       .send({ success: false, message: "Failed to insert purchase info" });
     //   }
     // });
-    // more updated
-    app.post("/purchase", async (req, res) => {
-      const info = req.body;
-      const { foodId, buyerEmail } = info;
+/////////////////////////////////////////////////////////////////////////////////////
+app.post("/purchase", async (req, res) => {
+  const info = req.body;
+  const { foodId, buyerEmail, quantity } = info;
 
-      try {
-        // Step 1: Check if this food was added by the same user trying to buy
-        const food = await menuCollection.findOne({ _id: parseInt(foodId) });
+  try {
+    const foodIdInt = parseInt(foodId);
 
-        if (!food) {
-          return res
-            .status(404)
-            .send({ success: false, message: "Food not found" });
-        }
+    // Step 1: Check if food exists
+    const food = await menuCollection.findOne({ _id: foodIdInt });
+    if (!food) {
+      return res.status(404).send({ success: false, message: "Food not found" });
+    }
 
-        if (food.ownerEmail === buyerEmail) {
-          return res.status(403).send({
-            success: false,
-            message: "You cannot purchase your own food item.",
-          });
-        }
+    // Step 2: Prevent self-purchase
+    if (food.ownerEmail === buyerEmail) {
+      return res.status(403).send({
+        success: false,
+        message: "You cannot purchase your own food item.",
+      });
+    }
 
-        // Step 2: Proceed with purchase if allowed
-        const latest = await FoodPurchase.find()
-          .sort({ _id: -1 })
-          .limit(1)
-          .toArray();
-        const nextId = latest.length ? latest[0]._id + 1 : 1;
+    // Step 3: Check available quantity
+    const qtyToBuy = parseInt(quantity) || 1;
+    if (food.quantity < qtyToBuy) {
+      return res.status(400).send({
+        success: false,
+        message: "Not enough quantity available to complete purchase.",
+      });
+    }
 
-        info._id = nextId;
+    // Step 4: Insert purchase info with new _id
+    const latest = await FoodPurchase.find().sort({ _id: -1 }).limit(1).toArray();
+    const nextId = latest.length ? latest[0]._id + 1 : 1;
+    info._id = nextId;
 
-        const result = await FoodPurchase.insertOne(info);
-        res.send(result);
-      } catch (err) {
-        console.error(err);
-        res
-          .status(500)
-          .send({ success: false, message: "Failed to insert purchase info" });
-      }
+    await FoodPurchase.insertOne(info);
+
+    // Step 5: Decrease quantity in menu collection
+    await menuCollection.updateOne(
+      { _id: foodIdInt },
+      { $inc: { quantity: -qtyToBuy } }
+    );
+
+    res.send({ success: true, message: "Purchase completed successfully." });
+  } catch (err) {
+    console.error(err);
+    res.status(500).send({
+      success: false,
+      message: "Something went wrong while processing the purchase.",
     });
+  }
+});
+
+
+//////////////////////////////////////////////////////////////////////////////////////////////////
 
     // delete er kaj
     app.delete("/purchase/:id", async (req, res) => {
