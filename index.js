@@ -31,7 +31,9 @@ async function run() {
     const menuCollection = client
       .db("Bite-And-Bliss-Restaurant")
       .collection("Restaurant-Menu");
-    const FoodPurchase = client.db("Bite-And-Bliss-Restaurant").collection("Purchase-Information");
+    const FoodPurchase = client
+      .db("Bite-And-Bliss-Restaurant")
+      .collection("Purchase-Information");
 
     // for my gallery section
     const environmentCollection = client
@@ -50,10 +52,9 @@ async function run() {
     //-------------------------api hit set------------------------------//
     // menu collection
     app.get("/menu", async (req, res) => {
-
       const email = req.query.email;
       const query = {};
-      if(email){
+      if (email) {
         query.ownerEmail = email;
       }
       const cursor = menuCollection.find(query);
@@ -81,25 +82,26 @@ async function run() {
     //   const result = await menuCollection.insertOne(newFood);
     //   res.send(result);
     // })
-///////////////////////////////////////////
-app.post('/menu', async (req, res) => {
-  const newFood = req.body;
+    ///////////////////////////////////////////
+    app.post("/menu", async (req, res) => {
+      const newFood = req.body;
 
-  // Get the max existing _id (integer)
-  const latestDoc = await menuCollection.find().sort({ _id: -1 }).limit(1).toArray();
-  const nextId = latestDoc.length ? latestDoc[0]._id + 1 : 1;
+      // Get the max existing _id (integer)
+      const latestDoc = await menuCollection
+        .find()
+        .sort({ _id: -1 })
+        .limit(1)
+        .toArray();
+      const nextId = latestDoc.length ? latestDoc[0]._id + 1 : 1;
 
-  // Manually assign _id
-  newFood._id = nextId;
+      // Manually assign _id
+      newFood._id = nextId;
 
-  const result = await menuCollection.insertOne(newFood);
-  res.send(result);
-});
+      const result = await menuCollection.insertOne(newFood);
+      res.send(result);
+    });
 
-
-
-
-// ///////////////////////////////////////
+    // ///////////////////////////////////////
     // environment collection
     app.get("/environment", async (req, res) => {
       const cursor = environmentCollection.find();
@@ -126,18 +128,54 @@ app.post('/menu', async (req, res) => {
     });
 
     // purchase collection related
-    app.get('/purchase',async(req,res) =>{
+    app.get("/purchase", async (req, res) => {
       const email = req.query.email;
       const query = {
-        buyerEmail:email
-      }
+        buyerEmail: email,
+      };
       const result = await FoodPurchase.find(query).toArray();
       res.send(result);
     });
-    app.post('/purchase',async(req,res) =>{
+
+    // app.post('/purchase',async(req,res) =>{
+    //   const info = req.body;
+    //   console.log(info);
+    //   const result = await FoodPurchase.insertOne(info);
+    //   res.send(result);
+    // });
+    // updated post
+    app.post("/purchase", async (req, res) => {
       const info = req.body;
-      console.log(info);
-      const result = await FoodPurchase.insertOne(info);
+
+      try {
+        // Find the latest _id and increment
+        const latest = await FoodPurchase.find()
+          .sort({ _id: -1 })
+          .limit(1)
+          .toArray();
+        const nextId = latest.length ? latest[0]._id + 1 : 1;
+
+        // Assign integer _id
+        info._id = nextId;
+
+        const result = await FoodPurchase.insertOne(info);
+        res.send(result);
+      } catch (err) {
+        console.error(err);
+        res
+          .status(500)
+          .send({ success: false, message: "Failed to insert purchase info" });
+      }
+    });
+
+    // delete er kaj
+    app.delete("/purchase/:id", async (req, res) => {
+      const id = parseInt(req.params.id, 10);
+      if (isNaN(id)) {
+        return res.status(400).send({ message: "Invalid ID format" });
+      }
+
+      const result = await FoodPurchase.deleteOne({ _id: id });
       res.send(result);
     });
 
