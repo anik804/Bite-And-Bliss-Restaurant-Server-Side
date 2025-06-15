@@ -285,6 +285,32 @@ app.get("/purchase-count/:id", async (req, res) => {
     res.status(500).send({ message: "Failed to fetch purchase count." });
   }
 });
+// //////////////////update related
+// Update an existing food item
+app.put("/menu/:id", async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const updatedFood = req.body;
+
+  if (isNaN(id)) {
+    return res.status(400).send({ message: "Invalid ID format" });
+  }
+
+  try {
+    const result = await menuCollection.updateOne(
+      { _id: id },
+      { $set: updatedFood }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).send({ message: "Food not found" });
+    }
+
+    res.send({ success: true, message: "Food updated successfully" });
+  } catch (error) {
+    console.error("Error updating food:", error);
+    res.status(500).send({ message: "Failed to update food" });
+  }
+});
 
 
 
