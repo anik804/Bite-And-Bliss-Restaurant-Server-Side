@@ -3,11 +3,45 @@ const cors = require("cors");
 const app = express();
 const port = process.env.PORT || 3000;
 
+// implementing jwt token
+const jwt = require("jsonwebtoken");
+const cookieParser = require('cookie-parser');
+
 require("dotenv").config();
 
 // middleware
-app.use(cors());
+app.use(cors({
+  origin: ['http://localhost:5173'],//for jwt er jonno
+  credentials: true
+}));
 app.use(express.json());
+app.use(cookieParser());
+
+const logger = (req,res,next) =>{
+  console.log('inside the logger middleware');
+  next();
+}
+// verify token
+const verifyToken = (req, res, next) =>{
+
+  const token = req?.cookies?.token;
+  
+  console.log('cookie in the middleware',token);
+
+  if(!token){
+    return res.status(401).send({message: "Unauthorized Access"})
+  }
+  // jodi token thake akhon ashbe verify
+  jwt.verify(token,process.env.JWT_ACCESS_SECRET,(err , decoded) =>{
+    if(err){
+      return res.status(401).send({message: "Unauthorized Access"})
+    }
+    req.decoded = decoded;
+    console.log(decoded);
+    // verify howar por e next er dikhe jbo ami
+    next();
+  })
+}
 
 // mongoDb connection
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
@@ -49,6 +83,28 @@ async function run() {
       .db("Bite-And-Bliss-Restaurant")
       .collection("Gallery-Drinks-Pictures");
 
+    // JWT API
+    app.post('/jwt',async(req,res) =>{
+      const userData =req.body;
+      const token = jwt.sign(userData,process.env.JWT_ACCESS_SECRET,{ expiresIn: '1h'});
+
+      // set the tokens in the cookies
+      res.cookie('token',token,{
+        httpOnly: true,
+        secure: false,
+
+      })
+
+
+
+      res.send({success: true});
+
+
+    });
+
+
+
+
     //-------------------------api hit set------------------------------//
     // menu collection
     app.get("/menu", async (req, res) => {
@@ -75,23 +131,42 @@ async function run() {
       res.send(result);
     });
     ///////////////////////////////////////////
-    app.post("/menu", async (req, res) => {
-      const newFood = req.body;
+    // app.post("/menu", async (req, res) => {
+    //   const newFood = req.body;
 
-      // Get the max existing _id (integer)
-      const latestDoc = await menuCollection
-        .find()
-        .sort({ _id: -1 })
-        .limit(1)
-        .toArray();
-      const nextId = latestDoc.length ? latestDoc[0]._id + 1 : 1;
+    //   // Get the max existing _id (integer)
+    //   const latestDoc = await menuCollection
+    //     .find()
+    //     .sort({ _id: -1 })
+    //     .limit(1)
+    //     .toArray();
+    //   const nextId = latestDoc.length ? latestDoc[0]._id + 1 : 1;
 
-      // Manually assign _id
-      newFood._id = nextId;
+    //   // Manually assign _id
+    //   newFood._id = nextId;
 
-      const result = await menuCollection.insertOne(newFood);
-      res.send(result);
-    });
+    //   const result = await menuCollection.insertOne(newFood);
+    //   res.send(result);
+    // });
+    // with jwt
+    app.post("/menu", verifyToken, async (req, res) => {
+  const newFood = req.body;
+
+  // Check if the ownerEmail in request matches the decoded email from token
+  if (newFood.ownerEmail !== req.decoded.email) {
+    return res.status(403).send({ message: "Forbidden: Invalid owner email" });
+  }
+
+  // Generate next _id
+  const latestDoc = await menuCollection.find().sort({ _id: -1 }).limit(1).toArray();
+  const nextId = latestDoc.length ? latestDoc[0]._id + 1 : 1;
+
+  newFood._id = nextId;
+
+  const result = await menuCollection.insertOne(newFood);
+  res.send(result);
+});
+
 
     // ///////////////////////////////////////
     // environment collection
@@ -120,8 +195,16 @@ async function run() {
     });
 
     // purchase collection related
-    app.get("/purchase", async (req, res) => {
+    app.get("/purchase",logger,verifyToken, async (req, res) => {
       const email = req.query.email;
+
+      // jwt related console krsi
+      // console.log('purchase cookies',req.cookies);
+      if( email !== req.decoded.email){
+        return res.status(403).send({ message: "Forbidden Access" });
+      }
+
+
       const query = {
         buyerEmail: email,
       };
