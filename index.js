@@ -260,6 +260,33 @@ app.get("/top-purchased", async (req, res) => {
   }
 });
 
+// Get total purchase count for a specific food
+app.get("/purchase-count/:id", async (req, res) => {
+  const foodId = parseInt(req.params.id, 10);
+  if (isNaN(foodId)) {
+    return res.status(400).send({ message: "Invalid food ID" });
+  }
+
+  try {
+    const total = await FoodPurchase.aggregate([
+      { $match: { foodId } },
+      {
+        $group: {
+          _id: null,
+          totalQuantity: { $sum: { $toInt: "$quantity" } },
+        },
+      },
+    ]).toArray();
+
+    const count = total.length > 0 ? total[0].totalQuantity : 0;
+    res.send({ count });
+  } catch (error) {
+    console.error("Error fetching purchase count:", error);
+    res.status(500).send({ message: "Failed to fetch purchase count." });
+  }
+});
+
+
 
 
 //////////////////////////////////////////////////////
