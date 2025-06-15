@@ -94,12 +94,7 @@ async function run() {
         secure: false,
 
       })
-
-
-
       res.send({success: true});
-
-
     });
 
 
@@ -131,23 +126,6 @@ async function run() {
       res.send(result);
     });
     ///////////////////////////////////////////
-    // app.post("/menu", async (req, res) => {
-    //   const newFood = req.body;
-
-    //   // Get the max existing _id (integer)
-    //   const latestDoc = await menuCollection
-    //     .find()
-    //     .sort({ _id: -1 })
-    //     .limit(1)
-    //     .toArray();
-    //   const nextId = latestDoc.length ? latestDoc[0]._id + 1 : 1;
-
-    //   // Manually assign _id
-    //   newFood._id = nextId;
-
-    //   const result = await menuCollection.insertOne(newFood);
-    //   res.send(result);
-    // });
     // with jwt
     app.post("/menu", verifyToken, async (req, res) => {
   const newFood = req.body;
