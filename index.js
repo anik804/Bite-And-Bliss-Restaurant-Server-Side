@@ -11,7 +11,7 @@ require("dotenv").config();
 
 // middleware
 app.use(cors({
-  origin: ['http://localhost:5173'],//for jwt er jonno
+  origin: ['http://localhost:5173','https://bite-and-bliss-restaurant.web.app'],//for jwt er jonno
   credentials: true
 }));
 app.use(express.json());
@@ -59,7 +59,7 @@ const client = new MongoClient(uri, {
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
-    await client.connect();
+    // await client.connect();
 
     // collection declare
     const menuCollection = client
@@ -91,7 +91,8 @@ async function run() {
       // set the tokens in the cookies
       res.cookie('token',token,{
         httpOnly: true,
-        secure: false,
+        secure: true,
+        sameSite: "none"
 
       })
       res.send({success: true});
@@ -378,7 +379,7 @@ app.put("/menu/:id", async (req, res) => {
 
 //////////////////////////////////////////////////////
     // Send a ping to confirm a successful connection
-    await client.db("admin").command({ ping: 1 });
+    // await client.db("admin").command({ ping: 1 });
     console.log(
       "Pinged your deployment. You successfully connected to MongoDB!"
     );
